@@ -40,7 +40,8 @@ export default function LunchPlateSelector({
   surchargeOf = getLunchPlateSurcharge,
   allowOptions = true,
 }: Props) {
-  const nigiri = products.filter((p) => p.category === 'おにぎり' && !p.is_sold_out)
+  // 売り切れのおにぎりも一覧に残し、線を引いて選べないようにする
+  const nigiri = products.filter((p) => p.category === 'おにぎり')
   const totalSelected = units.length
   const canAdd = totalSelected < required
 
@@ -48,7 +49,7 @@ export default function LunchPlateSelector({
     units.filter((u) => u.productId === productId).length
 
   const addUnit = (productId: string) => {
-    if (!canAdd) return
+    if (!canAdd || products.find((p) => p.id === productId)?.is_sold_out) return
     onChange([...units, { productId, tororo: false, eggYolk: false, large: false }])
   }
 
@@ -83,12 +84,17 @@ export default function LunchPlateSelector({
         {nigiri.map((product) => {
           const surcharge = surchargeOf(product)
           const count = countOf(product.id)
+          const soldOut = product.is_sold_out
 
           return (
             <div key={product.id} className="flex items-center justify-between gap-2">
               <div className="flex-1 min-w-0">
-                <span className="text-sm text-brown-800 leading-tight">{product.name}</span>
-                {surcharge > 0 && (
+                <span className={`text-sm leading-tight ${soldOut ? 'text-brown-300 line-through' : 'text-brown-800'}`}>
+                  {product.name}
+                </span>
+                {soldOut ? (
+                  <span className="ml-1.5 text-xs font-bold text-red-500 whitespace-nowrap">売り切れ</span>
+                ) : surcharge > 0 && (
                   <span className="ml-1.5 text-xs text-amber-600 whitespace-nowrap">
                     +¥{surcharge}
                   </span>
@@ -109,7 +115,7 @@ export default function LunchPlateSelector({
                 <button
                   type="button"
                   onClick={() => addUnit(product.id)}
-                  disabled={!canAdd}
+                  disabled={!canAdd || soldOut}
                   className="w-7 h-7 rounded-full border border-brown-400 text-brown-600 font-bold text-lg leading-none flex items-center justify-center disabled:opacity-30 active:bg-brown-100"
                 >
                   ＋
