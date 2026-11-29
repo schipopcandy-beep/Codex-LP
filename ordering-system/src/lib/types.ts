@@ -259,6 +259,21 @@ export function hasDrinkTemp(product: { name: string; category?: string }): bool
   return product.category === DRINK_CATEGORY && /緑茶|ほうじ茶/.test(product.name)
 }
 
+/**
+ * 豆乳を加えたドリンク（甘酒など）は、名前の末尾に「（豆乳）」を付けた別の商品として登録する
+ * 注文画面では、元のドリンクのカードの中に「＋豆乳」として並べる
+ */
+export const SOY_MILK_SUFFIX = '（豆乳）'
+/** 豆乳ありの商品か（元のドリンクのカードの中に出すので、ドリンクの一覧には単独で出さない） */
+export function isSoyMilkVariant(product: { name: string; category?: string }): boolean {
+  return product.category === DRINK_CATEGORY && product.name.endsWith(SOY_MILK_SUFFIX)
+}
+/** そのドリンクの豆乳ありの商品（なければ null） */
+export function soyMilkVariantOf<T extends { name: string; category?: string }>(product: T, products: T[]): T | null {
+  if (product.category !== DRINK_CATEGORY || isSoyMilkVariant(product)) return null
+  return products.find((p) => p.category === DRINK_CATEGORY && p.name === product.name + SOY_MILK_SUFFIX) ?? null
+}
+
 export type DrinkTiming = 'before' | 'with' | 'after'
 export const DRINK_TIMING_LABELS: Record<DrinkTiming, string> = {
   before: '食前',
