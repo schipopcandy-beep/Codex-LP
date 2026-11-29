@@ -32,6 +32,8 @@ import {
   isLunchPlateClosed,
   getLunchPlateSurcharge,
   DRINK_CATEGORY,
+  isSoyMilkVariant,
+  soyMilkVariantOf,
   NO_OPTIONS,
   NO_OPTION_SOLD_OUT,
   TAKEOUT_ONLY_CATEGORY,
@@ -93,7 +95,8 @@ export default function OrderUI({ tableId, lineUserId, partySize, buildCompleteH
   const cartItems: CartItem[] = Array.from(cartMap.values())
 
   const nigiriProducts = products.filter((p) => p.category === 'おにぎり')
-  const drinkProducts = products.filter((p) => p.category === DRINK_CATEGORY)
+  // 豆乳ありの商品は、元のドリンクのカードの中に出す
+  const drinkProducts = products.filter((p) => p.category === DRINK_CATEGORY && !isSoyMilkVariant(p))
   const lunchPlateProducts = products.filter(isLunchPlate)
   // テイクアウト限定の商品（おかずパックなど）は、お持ち帰りを選んでいるときだけ出す
   const sideProducts = products.filter(
@@ -630,15 +633,28 @@ export default function OrderUI({ tableId, lineUserId, partySize, buildCompleteH
             <section key="drink">
               <h2 className="section-title mb-3 px-1">ドリンク</h2>
               <div className="space-y-2">
-                {drinkProducts.map((product) => (
-                  <DrinkCard
-                    key={product.id}
-                    product={product}
-                    getQuantity={(temp) => cartMap.get(drinkKey(product.id, temp))?.quantity ?? 0}
-                    onAdd={(temp) => handleAddDrink(product, temp)}
-                    onRemove={(temp) => handleRemoveDrink(product, temp)}
-                  />
-                ))}
+                {drinkProducts.map((product) => {
+                  const soyMilk = soyMilkVariantOf(product, products)
+                  return (
+                    <DrinkCard
+                      key={product.id}
+                      product={product}
+                      getQuantity={(temp) => cartMap.get(drinkKey(product.id, temp))?.quantity ?? 0}
+                      onAdd={(temp) => handleAddDrink(product, temp)}
+                      onRemove={(temp) => handleRemoveDrink(product, temp)}
+                      soyMilk={
+                        soyMilk
+                          ? {
+                              product: soyMilk,
+                              quantity: cartMap.get(drinkKey(soyMilk.id))?.quantity ?? 0,
+                              onAdd: () => handleAddDrink(soyMilk),
+                              onRemove: () => handleRemoveDrink(soyMilk),
+                            }
+                          : undefined
+                      }
+                    />
+                  )
+                })}
               </div>
             </section>
           )
