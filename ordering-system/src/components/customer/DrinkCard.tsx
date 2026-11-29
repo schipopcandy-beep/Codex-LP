@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import Image from 'next/image'
 import type { DrinkTemp, Product } from '@/lib/types'
 import { DRINK_TEMP_LABELS, hasDrinkTemp } from '@/lib/types'
@@ -47,6 +48,9 @@ function Stepper({ quantity, onAdd, onRemove }: { quantity: number; onAdd: () =>
 }
 
 export default function DrinkCard({ product, getQuantity, onAdd, onRemove, soyMilk }: Props) {
+  /** 甘酒など: 「豆乳追加する」にチェックしているか（＋−の対象が豆乳ありになる） */
+  const [soyChecked, setSoyChecked] = useState(false)
+
   if (product.is_sold_out) {
     return (
       <div className="card px-4 py-3 opacity-60 flex justify-between items-center">
@@ -80,9 +84,16 @@ export default function DrinkCard({ product, getQuantity, onAdd, onRemove, soyMi
     )
   }
 
-  // 甘酒など: 写真つきで「そのまま」「＋豆乳」をそれぞれ選べる
+  // 甘酒など: 写真つき。トッピングと同じく「豆乳追加する」にチェックして追加する
   if (soyMilk) {
     const extra = soyMilk.product.price - product.price
+    const soyAvailable = !soyMilk.product.is_sold_out
+    const useSoy = soyAvailable && soyChecked
+    const plainQuantity = getQuantity()
+    const breakdown = [
+      plainQuantity > 0 ? `そのまま ${plainQuantity}杯` : null,
+      soyMilk.quantity > 0 ? `豆乳追加 ${soyMilk.quantity}杯` : null,
+    ].filter(Boolean)
     return (
       <div className="card px-4 py-3 space-y-2">
         <div className="flex items-center gap-3">
@@ -104,20 +115,36 @@ export default function DrinkCard({ product, getQuantity, onAdd, onRemove, soyMi
             {product.description && <p className="text-xs text-brown-500 leading-snug mt-0.5">{product.description}</p>}
           </div>
         </div>
-        <div className="flex items-center justify-between gap-3 pl-1">
-          <span className="text-sm font-bold px-3 py-1 rounded-full bg-cream-200 text-brown-700">そのまま</span>
-          <Stepper quantity={getQuantity()} onAdd={() => onAdd()} onRemove={() => onRemove()} />
+        <div className="rounded-lg bg-amber-50 border border-amber-200 px-2 py-1.5">
+          <p className="text-xs font-bold text-amber-800">トッピング</p>
+          <label
+            className={`mt-1 flex items-center gap-2 text-sm select-none ${
+              soyAvailable ? 'text-brown-600 cursor-pointer' : 'text-brown-300'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={useSoy}
+              disabled={!soyAvailable}
+              onChange={(e) => setSoyChecked(e.target.checked)}
+              className="w-4 h-4 accent-brown-600"
+            />
+            <span>
+              豆乳追加する
+              {extra > 0 && <span className={`ml-1 font-bold ${soyAvailable ? 'text-amber-700' : ''}`}>+¥{extra}</span>}
+              {!soyAvailable && <span className="ml-1 text-xs">売り切れ</span>}
+            </span>
+          </label>
         </div>
-        <div className="flex items-center justify-between gap-3 pl-1">
-          <span className="text-sm font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-800">
-            ＋豆乳{extra > 0 ? ` +¥${extra}` : ''}
-          </span>
-          {soyMilk.product.is_sold_out ? (
-            <span className="text-sm text-brown-400 bg-cream-200 px-2 py-0.5 rounded-full">売り切れ</span>
-          ) : (
+        <div className="flex justify-end">
+          {useSoy ? (
             <Stepper quantity={soyMilk.quantity} onAdd={soyMilk.onAdd} onRemove={soyMilk.onRemove} />
+          ) : (
+            <Stepper quantity={plainQuantity} onAdd={() => onAdd()} onRemove={() => onRemove()} />
           )}
         </div>
+        {/* そのまま・豆乳追加の両方を頼んでいるときの内訳 */}
+        {breakdown.length > 1 && <p className="text-xs text-brown-400 text-right">{breakdown.join('・')}</p>}
       </div>
     )
   }
