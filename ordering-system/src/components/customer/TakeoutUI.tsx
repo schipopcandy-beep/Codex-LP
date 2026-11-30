@@ -8,6 +8,7 @@ import TakeoutCart from '@/components/customer/TakeoutCart'
 import RecommendedItem from '@/components/customer/RecommendedItem'
 import RecommendedSet from '@/components/customer/RecommendedSet'
 import LunchPlateSheet from '@/components/customer/LunchPlateSheet'
+import DrinkCard from '@/components/customer/DrinkCard'
 import type { Product, CartItem, CartPlate, LunchNigiriUnit, NigiriOptions, OptionSoldOut } from '@/lib/types'
 import { addDays, todayJST } from '@/lib/business-hours'
 import {
@@ -16,6 +17,8 @@ import {
   isBento,
   TAKEOUT_SET,
   isLimitedOnigiri,
+  isFeaturedDrink,
+  soyMilkVariantOf,
   isPausedToday,
   formatScheduleDate,
   BENTO_LEAD_DAYS,
@@ -75,7 +78,7 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
 
   const cartItems: CartItem[] = Array.from(cartMap.values())
 
-  // ランチプレートを除外したメニュー（ドリンクはテイクアウト対象外）
+  // ランチプレートを除外したメニュー（ドリンクはテイクアウト対象外。甘酒だけは期間限定の下に出す）
   const nigiriProducts = products.filter((p) => p.category === 'おにぎり')
   const sideProducts = products.filter(
     (p) => p.category !== 'おにぎり' && p.category !== DRINK_CATEGORY && !isHiddenFromMenu(p) && !isBento(p),
@@ -415,6 +418,33 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
                 )
               )
             })()}
+
+            {/* 甘酒（ドリンクで唯一テイクアウトできる。今日受け取れないときは出さない）。豆乳追加はカードの中で選ぶ */}
+            {products
+              .filter((p) => isFeaturedDrink(p) && !laterFrom.has(p.id))
+              .map((product) => {
+                const soyMilk = soyMilkVariantOf(product, products)
+                return (
+                  <DrinkCard
+                    key={product.id}
+                    product={product}
+                    getQuantity={() => quantityOf(product)(NO_OPTIONS)}
+                    onAdd={() => handleAdd(product, NO_OPTIONS)}
+                    onRemove={() => handleRemove(product, NO_OPTIONS)}
+                    soyMilk={
+                      soyMilk
+                        ? {
+                            // 豆乳ありが今日売り切れなら、明日以降の予約にはせず「売り切れ」と出す
+                            product: laterFrom.has(soyMilk.id) ? { ...soyMilk, is_sold_out: true } : soyMilk,
+                            quantity: quantityOf(soyMilk)(NO_OPTIONS),
+                            onAdd: () => handleAdd(soyMilk, NO_OPTIONS),
+                            onRemove: () => handleRemove(soyMilk, NO_OPTIONS),
+                          }
+                        : undefined
+                    }
+                  />
+                )
+              })}
 
             {/* おにぎり */}
             <section>
