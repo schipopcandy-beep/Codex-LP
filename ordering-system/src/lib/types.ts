@@ -274,6 +274,14 @@ export function soyMilkVariantOf<T extends { name: string; category?: string }>(
   return products.find((p) => p.category === DRINK_CATEGORY && p.name === product.name + SOY_MILK_SUFFIX) ?? null
 }
 
+/**
+ * 期間限定の下に出すドリンク（甘酒）。ドリンクの一覧には出さず、テイクアウトでも注文できる
+ * 名前に「甘酒」が入っているドリンク（豆乳ありの商品は、元のドリンクのカードの中に出すので除く）
+ */
+export function isFeaturedDrink(product: { name: string; category?: string }): boolean {
+  return product.category === DRINK_CATEGORY && product.name.includes('甘酒') && !isSoyMilkVariant(product)
+}
+
 export type DrinkTiming = 'before' | 'with' | 'after'
 export const DRINK_TIMING_LABELS: Record<DrinkTiming, string> = {
   before: '食前',
