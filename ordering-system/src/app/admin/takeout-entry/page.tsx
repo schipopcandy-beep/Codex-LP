@@ -20,6 +20,7 @@ import {
   NO_OPTION_SOLD_OUT,
   TAKEOUT_TABLE_ID,
   isHiddenFromMenu,
+  PLACEHOLDER_CATEGORY,
   isNigiriSet,
   isToppingSelectable,
   optionColumns,
@@ -92,7 +93,7 @@ export default function TakeoutEntryPage() {
   const nigiriProducts = products.filter((p) => p.category === NIGIRI_CATEGORY)
   const otherProducts = products.filter((p) => p.category !== NIGIRI_CATEGORY && !isHiddenFromMenu(p))
   /** 品目を決めずに数だけ入れる「テイクアウト」（店頭入力用の商品） */
-  const placeholderProduct = products.find(isHiddenFromMenu)
+  const placeholderProduct = products.find((p) => p.category === PLACEHOLDER_CATEGORY)
 
   const change = (productId: string, options: NigiriOptions, delta: number) => {
     setRegistered(null)

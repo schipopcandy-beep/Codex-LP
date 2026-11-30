@@ -12,6 +12,7 @@ import {
   NO_OPTIONS,
   NO_OPTION_SOLD_OUT,
   TOPPING_CHANGE_LABEL,
+  isTororoChangeable,
   TOPPING_PRICE,
   comboLabel,
   isBento,
@@ -47,7 +48,9 @@ export default function ProductCard({
 }: Props) {
   const isSoldOut = product.is_sold_out
   const hasOptions = isToppingSelectable(product) && !isSoldOut
-  const tororoAvailable = hasOptions && !optionSoldOut.tororo
+  // もともととろろ昆布のおにぎりでは「とろろ昆布に変更」を出さない
+  const tororoChangeable = isTororoChangeable(product)
+  const tororoAvailable = hasOptions && tororoChangeable && !optionSoldOut.tororo
   const eggYolkAvailable = hasOptions && !optionSoldOut.egg_yolk
   const largeAvailable = hasOptions && !optionSoldOut.large
 
@@ -167,13 +170,15 @@ export default function ProductCard({
               label={LARGE_CHANGE_LABEL}
               price={LARGE_PRICE}
             />
-            <OptionCheckbox
-              checked={tororoChecked}
-              onChange={setTororoChecked}
-              available={tororoAvailable}
-              label={TOPPING_CHANGE_LABEL}
-              price={TOPPING_PRICE}
-            />
+            {tororoChangeable && (
+              <OptionCheckbox
+                checked={tororoChecked}
+                onChange={setTororoChecked}
+                available={tororoAvailable}
+                label={TOPPING_CHANGE_LABEL}
+                price={TOPPING_PRICE}
+              />
+            )}
             <OptionCheckbox
               checked={eggYolkChecked}
               onChange={setEggYolkChecked}
