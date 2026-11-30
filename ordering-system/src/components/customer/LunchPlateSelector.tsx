@@ -4,6 +4,7 @@ import type { Product, LunchNigiriUnit, OptionSoldOut } from '@/lib/types'
 import {
   getLunchPlateSurcharge,
   isToppingSelectable,
+  isTororoChangeable,
   NO_OPTION_SOLD_OUT,
   TOPPING_PRICE,
   TOPPING_CART_LABEL,
@@ -139,7 +140,7 @@ export default function LunchPlateSelector({
               { key: 'large' as const, label: LARGE_CART_LABEL, price: LARGE_PRICE, soldOut: optionSoldOut.large },
               { key: 'tororo' as const, label: TOPPING_CART_LABEL, price: TOPPING_PRICE, soldOut: optionSoldOut.tororo },
               { key: 'eggYolk' as const, label: EGG_YOLK_CART_LABEL, price: EGG_YOLK_PRICE, soldOut: optionSoldOut.egg_yolk },
-            ]
+            ].filter((o) => o.key !== 'tororo' || isTororoChangeable(product))
             return (
               <div key={`${unit.productId}-${i}`} className="flex items-start justify-between gap-2">
                 <span className="text-sm text-brown-700 pt-0.5">

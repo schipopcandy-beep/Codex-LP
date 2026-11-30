@@ -126,9 +126,20 @@ export const TAKEOUT_ONLY_CATEGORY = 'テイクアウト限定'
 export const PLACEHOLDER_CATEGORY = '店頭入力用'
 export const PLACEHOLDER_PRODUCT_NAME = 'テイクアウト（品目未指定）'
 
-/** お客様のメニューに出さない商品か */
-export function isHiddenFromMenu(product: Product): boolean {
-  return product.category === PLACEHOLDER_CATEGORY
+/**
+ * 販売を終えた商品のカテゴリ名（期間限定の入れ替えなど）
+ * 過去の注文の記録が残るので商品は消さず、このカテゴリに移してメニューから外す
+ */
+export const RETIRED_CATEGORY = '販売終了'
+
+/** お客様のメニューに出さない商品か（店頭入力用・販売終了） */
+export function isHiddenFromMenu(product: { category: string }): boolean {
+  return product.category === PLACEHOLDER_CATEGORY || product.category === RETIRED_CATEGORY
+}
+
+/** 「海苔をとろろ昆布に変更」を選べるか（もともととろろ昆布のおにぎりでは選べない） */
+export function isTororoChangeable(product: { name: string }): boolean {
+  return !product.name.includes('とろろ')
 }
 
 /**
