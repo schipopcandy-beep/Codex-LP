@@ -95,6 +95,7 @@ npx next build           # ビルド（ここで失敗すると Cloud Run のデ
 | LINEの送信 | `src/lib/line-message.ts` |
 | 来店後メッセージ | `src/lib/visit-messages.ts`、`/admin/messages`。テーブルは `line_message_rules`・`line_message_logs` |
 | 天気 | `src/lib/weather.ts`（`/api/cron/morning` から呼ぶ） |
+| イベント予約 | `src/lib/events.ts`、`/admin/event-reservations`、お客様の画面は `/takeout?event=1`（`EventReservationUI`）。テーブルは `shop_events`・`event_reservations`・`staff_line_targets`。休業日・営業時間外の予約だけ、お店の人（最大2人）にLINEで知らせる |
 | 管理画面のログイン | `src/lib/admin-auth.ts`（パスワード12文字以上、ログインは30日間保持） |
 
 商品の写真は `ordering-system/public/products/*.webp` に置き、`products.image_url` に `/products/…` を SQL で入れる。`/` で始まる画像は `unoptimized` で表示する。
