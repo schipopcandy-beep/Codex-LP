@@ -10,6 +10,8 @@ interface Props {
    * 確認メッセージを届け、注文について連絡できるようにするため
    */
   requireFriend?: boolean
+  /** イベントの予約で使うとき（友だち追加の案内の文言を変える） */
+  forEvent?: boolean
   children: React.ReactNode
 }
 
@@ -75,9 +77,21 @@ function markAutoRetried(value: boolean) {
   }
 }
 
-/** LIFFのURLから開き直す（お客様が画面を開き直すのと同じ動き） */
+/**
+ * LIFFのURLから開き直す（お客様が画面を開き直すのと同じ動き）
+ * イベントの予約（?event=1）などの指定は引き継ぐ（LINEが付ける liff.* の値は除く）
+ */
 function reopenViaLiff() {
-  window.location.href = LIFF_URL
+  const params = new URLSearchParams(window.location.search)
+  const liffState = params.get('liff.state')
+  const keep = new URLSearchParams(
+    liffState ? (liffState.includes('?') ? liffState.slice(liffState.indexOf('?') + 1) : liffState) : '',
+  )
+  params.forEach((value, key) => {
+    if (!key.startsWith('liff.')) keep.set(key, value)
+  })
+  const query = keep.toString()
+  window.location.href = query ? `${LIFF_URL}?${query}` : LIFF_URL
 }
 
 /**
@@ -86,7 +100,7 @@ function reopenViaLiff() {
  * LINEの応答が返らない場合は、まず自動でLIFFのURLから開き直し、
  * それでも駄目なら再読み込みボタンを出す。
  */
-export default function TakeoutAccessGuard({ onUserIdReady, requireFriend = false, children }: Props) {
+export default function TakeoutAccessGuard({ onUserIdReady, requireFriend = false, forEvent = false, children }: Props) {
   const [state, setState] = useState<GuardState>('loading')
   const liffRef = useRef<Liff | null>(null)
   const [addFriendUrl, setAddFriendUrl] = useState<string | null>(null)
@@ -198,8 +212,9 @@ export default function TakeoutAccessGuard({ onUserIdReady, requireFriend = fals
           <div className="space-y-2">
             <h1 className="text-lg font-bold text-brown-800">友だち追加をお願いします</h1>
             <p className="text-sm text-brown-500 leading-relaxed">
-              テイクアウトのご予約は、織はやのLINEを友だち追加してからお願いしております。
-              ご注文の確認メッセージや、ご注文についてのご連絡をLINEでお送りするためです。
+              {forEvent
+                ? 'イベントのご予約は、織はやのLINEを友だち追加してからお願いしております。ご予約の確認メッセージや、ご連絡をLINEでお送りするためです。'
+                : 'テイクアウトのご予約は、織はやのLINEを友だち追加してからお願いしております。ご注文の確認メッセージや、ご注文についてのご連絡をLINEでお送りするためです。'}
             </p>
           </div>
           {addFriendUrl && (
@@ -213,7 +228,7 @@ export default function TakeoutAccessGuard({ onUserIdReady, requireFriend = fals
             disabled={rechecking}
             className="w-full py-3 rounded-xl border-2 border-brown-300 text-brown-700 font-bold text-base disabled:opacity-50"
           >
-            {rechecking ? '確認中...' : '友だち追加したので注文へ進む'}
+            {rechecking ? '確認中...' : forEvent ? '友だち追加したので予約へ進む' : '友だち追加したので注文へ進む'}
           </button>
           {stillNotFriend && (
             <p className="text-sm font-bold text-red-700">
