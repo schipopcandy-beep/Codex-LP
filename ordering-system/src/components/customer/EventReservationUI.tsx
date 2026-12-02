@@ -41,6 +41,8 @@ export default function EventReservationUI({ lineUserId, lineDisplayName }: Prop
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<OpenEvent | null>(null)
+  /** 「内容にお間違いありませんか？」にチェックしたか（内容を変えたら外す） */
+  const [confirmed, setConfirmed] = useState(false)
 
   const load = () => {
     setLoadError(false)
@@ -67,8 +69,13 @@ export default function EventReservationUI({ lineUserId, lineDisplayName }: Prop
     if (partySize > maxParty && maxParty > 0) setPartySize(maxParty)
   }, [maxParty, partySize])
 
+  // イベント・お名前・人数を変えたら、確認のチェックを外す
+  useEffect(() => {
+    setConfirmed(false)
+  }, [eventId, name, partySize])
+
   const submit = async () => {
-    if (!selected || !name.trim() || submitting) return
+    if (!selected || !name.trim() || !confirmed || submitting) return
     setSubmitting(true)
     setError(null)
     try {
@@ -217,10 +224,27 @@ export default function EventReservationUI({ lineUserId, lineDisplayName }: Prop
 
             {error && <p className="text-sm font-bold text-red-600">{error}</p>}
 
+            <label className="card p-4 flex items-start gap-3 cursor-pointer select-none">
+              <input
+                id="event-confirm"
+                type="checkbox"
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+                className="mt-0.5 w-5 h-5 accent-brown-600 shrink-0"
+              />
+              <span className="text-brown-800">
+                <span className="block font-bold">内容にお間違いありませんか？</span>
+                <span className="block text-xs text-brown-500 mt-0.5">
+                  {selected ? `${selected.title}・${name.trim() || 'お名前未入力'} 様・${partySize}名` : 'イベントを選んでください'}
+                  （確認したらチェックしてください）
+                </span>
+              </span>
+            </label>
+
             <button
               type="button"
               onClick={submit}
-              disabled={!selected || !name.trim() || submitting || maxParty < 1}
+              disabled={!selected || !name.trim() || !confirmed || submitting || maxParty < 1}
               className="btn-primary w-full text-lg py-3 disabled:opacity-50"
             >
               {submitting ? '送信中...' : selected ? '予約する' : 'イベントを選んでください'}
