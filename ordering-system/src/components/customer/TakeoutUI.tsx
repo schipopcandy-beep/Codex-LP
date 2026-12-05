@@ -12,6 +12,7 @@ import DrinkCard from '@/components/customer/DrinkCard'
 import type { Product, CartItem, CartPlate, LunchNigiriUnit, NigiriOptions, OptionSoldOut } from '@/lib/types'
 import { addDays, todayJST } from '@/lib/business-hours'
 import {
+  type DrinkTemp,
   storageUrl,
   isLunchPlate,
   isBento,
@@ -41,8 +42,9 @@ interface Props {
 }
 
 /** カートのキー。オプション（とろろ昆布・漬け卵黄）の組み合わせごとに別の行として持つ */
-const cartKey = (productId: string, options: NigiriOptions) =>
-  `${productId}-${options.tororo}${options.eggYolk ? '-egg' : ''}${options.large ? '-large' : ''}`
+/** カートの行のキー（おにぎりはオプション、甘酒はホット・アイスで別の行にする） */
+const cartKey = (productId: string, options: NigiriOptions, temp?: DrinkTemp | null) =>
+  `${productId}-${options.tororo}${options.eggYolk ? '-egg' : ''}${options.large ? '-large' : ''}${temp ? `-${temp}` : ''}`
 
 const optionsOf = (item: CartItem): NigiriOptions => optionsOfItem(item)
 
@@ -129,8 +131,8 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
   const tonjiruProduct = products.find((p) => p.name.includes('豚汁'))
 
   /** メニューのカードに出す、オプションの組み合わせごとの注文数 */
-  const quantityOf = (product: Product) => (options: NigiriOptions) =>
-    cartMap.get(cartKey(product.id, options))?.quantity ?? 0
+  const quantityOf = (product: Product) => (options: NigiriOptions, temp?: DrinkTemp) =>
+    cartMap.get(cartKey(product.id, options, temp))?.quantity ?? 0
 
   /**
    * テイクアウトの定番セット（TAKEOUT_SET）。今日受け取れない商品が入っていれば出さない
@@ -193,10 +195,10 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
   }, [])
 
   /** おにぎり用 */
-  const handleAdd = useCallback((product: Product, options: NigiriOptions = NO_OPTIONS) => {
+  const handleAdd = useCallback((product: Product, options: NigiriOptions = NO_OPTIONS, temp?: DrinkTemp) => {
     setCartMap((prev) => {
       const next = new Map(prev)
-      const key = cartKey(product.id, options)
+      const key = cartKey(product.id, options, temp)
       const existing = next.get(key)
       if (existing) {
         next.set(key, { ...existing, quantity: existing.quantity + 1 })
@@ -207,16 +209,17 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
           with_topping: options.tororo,
           with_egg_yolk: options.eggYolk,
           with_large: options.large,
+          ...(temp ? { drink_temp: temp } : {}),
         })
       }
       return next
     })
   }, [])
 
-  const handleRemove = useCallback((product: Product, options: NigiriOptions) => {
+  const handleRemove = useCallback((product: Product, options: NigiriOptions, temp?: DrinkTemp) => {
     setCartMap((prev) => {
       const next = new Map(prev)
-      const key = cartKey(product.id, options)
+      const key = cartKey(product.id, options, temp)
       const existing = next.get(key)
       if (!existing) return prev
       if (existing.quantity > 1) next.set(key, { ...existing, quantity: existing.quantity - 1 })
@@ -227,7 +230,7 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
 
   /** カートの個数変更（delta: +1 / -1）。0個になった行は削除する */
   const handleCartQuantityChange = useCallback((item: CartItem, delta: number) => {
-    const key = cartKey(item.product.id, optionsOf(item))
+    const key = cartKey(item.product.id, optionsOf(item), item.drink_temp)
     setCartMap((prev) => {
       const next = new Map(prev)
       const existing = next.get(key)
@@ -241,7 +244,7 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
 
   /** カートから商品を削除する */
   const handleCartItemDelete = useCallback((item: CartItem) => {
-    const key = cartKey(item.product.id, optionsOf(item))
+    const key = cartKey(item.product.id, optionsOf(item), item.drink_temp)
     setCartMap((prev) => {
       const next = new Map(prev)
       next.delete(key)
@@ -261,6 +264,7 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
       with_topping: item.with_topping,
       with_egg_yolk: !!item.with_egg_yolk,
       with_large: !!item.with_large,
+      ...(item.drink_temp ? { drink_temp: item.drink_temp } : {}),
     }))
     // お弁当は1つずつ、お弁当の行と中のおにぎりの行にする（おにぎりには何番目のお弁当かを付ける）
     // 値段はサーバーで付け直す
@@ -428,17 +432,17 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
                   <DrinkCard
                     key={product.id}
                     product={product}
-                    getQuantity={() => quantityOf(product)(NO_OPTIONS)}
-                    onAdd={() => handleAdd(product, NO_OPTIONS)}
-                    onRemove={() => handleRemove(product, NO_OPTIONS)}
+                    getQuantity={(temp) => quantityOf(product)(NO_OPTIONS, temp)}
+                    onAdd={(temp) => handleAdd(product, NO_OPTIONS, temp)}
+                    onRemove={(temp) => handleRemove(product, NO_OPTIONS, temp)}
                     soyMilk={
                       soyMilk
                         ? {
                             // 豆乳ありが今日売り切れなら、明日以降の予約にはせず「売り切れ」と出す
                             product: laterFrom.has(soyMilk.id) ? { ...soyMilk, is_sold_out: true } : soyMilk,
-                            quantity: quantityOf(soyMilk)(NO_OPTIONS),
-                            onAdd: () => handleAdd(soyMilk, NO_OPTIONS),
-                            onRemove: () => handleRemove(soyMilk, NO_OPTIONS),
+                            getQuantity: (temp) => quantityOf(soyMilk)(NO_OPTIONS, temp),
+                            onAdd: (temp) => handleAdd(soyMilk, NO_OPTIONS, temp),
+                            onRemove: (temp) => handleRemove(soyMilk, NO_OPTIONS, temp),
                           }
                         : undefined
                     }

@@ -262,12 +262,12 @@ export function comboLabel(options: NigiriOptions): string {
 
 export const DRINK_CATEGORY = 'ドリンク'
 
-/** 緑茶・ほうじ茶の温度（ホット／アイス） */
+/** 緑茶・ほうじ茶・甘酒の温度（ホット／アイス） */
 export type DrinkTemp = 'hot' | 'ice'
 export const DRINK_TEMP_LABELS: Record<DrinkTemp, string> = { hot: 'ホット', ice: 'アイス' }
-/** ホット・アイスを選べるドリンクか（緑茶・ほうじ茶） */
+/** ホット・アイスを選べるドリンクか（緑茶・ほうじ茶・甘酒） */
 export function hasDrinkTemp(product: { name: string; category?: string }): boolean {
-  return product.category === DRINK_CATEGORY && /緑茶|ほうじ茶/.test(product.name)
+  return product.category === DRINK_CATEGORY && /緑茶|ほうじ茶|甘酒/.test(product.name)
 }
 
 /**

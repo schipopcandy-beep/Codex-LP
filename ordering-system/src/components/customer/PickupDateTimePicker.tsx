@@ -10,6 +10,8 @@ interface Props {
   onSelect: (date: string, time: string) => void
   /** これより前の日（YYYY-MM-DD）は選べない（お弁当は2日前までの予約のため） */
   minDate?: string | null
+  /** 今日の受け取りまでの待ち時間（分）が分かったら呼ばれる（混雑時は30分・45分になる） */
+  onLeadMinutes?: (minutes: number) => void
 }
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -33,7 +35,7 @@ function shiftMonth(month: string, n: number): string {
 }
 
 /** テイクアウトの受け取り日をカレンダーで、時間をプルダウンで選ぶ */
-export default function PickupDateTimePicker({ selectedDate, selectedTime, onSelect, minDate }: Props) {
+export default function PickupDateTimePicker({ selectedDate, selectedTime, onSelect, minDate, onLeadMinutes }: Props) {
   const [allDays, setAllDays] = useState<AvailableDay[]>([])
   const [loading, setLoading] = useState(true)
   /** 表示している月（YYYY-MM） */
@@ -41,13 +43,17 @@ export default function PickupDateTimePicker({ selectedDate, selectedTime, onSel
 
   useEffect(() => {
     fetch('/api/takeout/schedule')
-      .then((r) => r.json())
+      .then((r) => {
+        const lead = Number(r.headers.get('X-Takeout-Lead-Minutes'))
+        if (lead > 0) onLeadMinutes?.(lead)
+        return r.json()
+      })
       .then((data: AvailableDay[]) => {
         setAllDays(data)
         setLoading(false)
       })
       .catch(() => setLoading(false))
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 選べる日（minDate より前の日を除く）
   const days = minDate ? allDays.filter((d) => d.date >= minDate) : allDays

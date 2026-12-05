@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import ProductCard from '@/components/customer/ProductCard'
 import DrinkCard from '@/components/customer/DrinkCard'
+import OrderedSummary from '@/components/customer/OrderedSummary'
 import type { DinerAssignment } from '@/components/customer/DinerSplitPopup'
 import Cart from '@/components/customer/Cart'
 import LunchPlateSheet from '@/components/customer/LunchPlateSheet'
@@ -60,6 +61,8 @@ const sameUnits = (a: LunchNigiriUnit[], b: LunchNigiriUnit[]) =>
 
 interface Props {
   tableId: string
+  /** 席のQRコードの席コード（ご注文済みの内容を出すのに使う） */
+  seat?: string
   lineUserId?: string | null
   partySize?: number | null
   buildCompleteHref: (orderId: string) => string
@@ -73,7 +76,7 @@ const cartKey = (productId: string, options: NigiriOptions, takeout = false) =>
   `${productId}-${options.tororo}${options.eggYolk ? '-egg' : ''}${options.large ? '-large' : ''}${takeout ? '-takeout' : ''}`
 const drinkKey = (productId: string, temp?: DrinkTemp) => `${productId}-drink${temp ? `-${temp}` : ''}`
 
-export default function OrderUI({ tableId, lineUserId, partySize, buildCompleteHref }: Props) {
+export default function OrderUI({ tableId, seat, lineUserId, partySize, buildCompleteHref }: Props) {
   const router = useRouter()
 
   const [products, setProducts] = useState<Product[]>([])
@@ -508,6 +511,8 @@ export default function OrderUI({ tableId, lineUserId, partySize, buildCompleteH
       </div>
 
       <main className="max-w-2xl mx-auto px-3 py-4 space-y-6">
+        {/* もう一度QRコードを読んだお客様が、注文した品と金額を確かめられる */}
+        {seat && <OrderedSummary seat={seat} />}
         {isTakeoutMode && (
           <p className="text-sm font-bold text-amber-800 bg-amber-100 border border-amber-300 rounded-xl px-4 py-3">
             お持ち帰り分を選んでいます。店内のご注文と一緒に確定でき、お会計時にお渡しします。
@@ -586,9 +591,9 @@ export default function OrderUI({ tableId, lineUserId, partySize, buildCompleteH
                   soyMilk
                     ? {
                         product: soyMilk,
-                        quantity: cartMap.get(drinkKey(soyMilk.id))?.quantity ?? 0,
-                        onAdd: () => handleAddDrink(soyMilk),
-                        onRemove: () => handleRemoveDrink(soyMilk),
+                        getQuantity: (temp) => cartMap.get(drinkKey(soyMilk.id, temp))?.quantity ?? 0,
+                        onAdd: (temp) => handleAddDrink(soyMilk, temp),
+                        onRemove: (temp) => handleRemoveDrink(soyMilk, temp),
                       }
                     : undefined
                 }

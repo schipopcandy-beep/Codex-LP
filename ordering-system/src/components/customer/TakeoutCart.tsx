@@ -55,6 +55,8 @@ export default function TakeoutCart({
 }: Props) {
   const [isOpen, setIsOpen] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
+  /** 今日の受け取りまでの待ち時間（混雑時は管理画面で30分・45分に延ばす） */
+  const [leadMinutes, setLeadMinutes] = useState(TAKEOUT_LEAD_MINUTES)
   const total = calcCartTotal(items) + bentos.reduce((sum, b) => sum + calcPlatePrice(b, allProducts), 0)
   const totalCount = items.reduce((s, i) => s + i.quantity, 0) + bentos.length
   // 席からのお持ち帰りは、その場でお渡しするため受取日時を選ばない
@@ -225,13 +227,14 @@ export default function TakeoutCart({
               <div className={`border-t border-cream-300 pt-4 ${isSeatOrder ? 'hidden' : ''}`}>
                 <p className="font-bold text-brown-700 mb-1">受取日時を選択</p>
                 <p className="text-xs text-brown-400 mb-3">
-                  {pickupNote ?? `※ 本日のお受け取りは、注文から${TAKEOUT_LEAD_MINUTES}分後以降の時間を選べます`}
+                  {pickupNote ?? `※ 本日のお受け取りは、注文から${leadMinutes}分後以降の時間を選べます`}
                 </p>
                 <PickupDateTimePicker
                   selectedDate={pickupDate}
                   selectedTime={pickupTime}
                   onSelect={onPickupSelect}
                   minDate={minPickupDate}
+                  onLeadMinutes={setLeadMinutes}
                 />
               </div>
 

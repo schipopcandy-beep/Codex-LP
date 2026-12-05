@@ -8,6 +8,7 @@ import { TAKEOUT_TABLE_ID } from '@/lib/types'
 import OrderCard from '@/components/admin/OrderCard'
 import LineContactButton from '@/components/admin/LineContactButton'
 import RiceTimer from '@/components/admin/RiceTimer'
+import TakeoutLeadControl from '@/components/admin/TakeoutLeadControl'
 import OrderBoard from '@/components/admin/OrderBoard'
 
 type Tab = 'all' | 'eatin' | 'takeout'
@@ -225,6 +226,9 @@ export default function AdminDashboard() {
       )}
 
       <RiceTimer />
+
+      {/* テイクアウトの受け取りまでの待ち時間（混雑時に延ばす） */}
+      <TakeoutLeadControl />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <SummaryCard label="未調理のイートイン" count={uncookedEatinCount} color="text-amber-700 bg-amber-50 border-amber-200" />

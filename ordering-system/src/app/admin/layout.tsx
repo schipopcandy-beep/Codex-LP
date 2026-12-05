@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { storageUrl } from '@/lib/types'
 import LogoutButton from '@/components/admin/LogoutButton'
 import EventReservationsNavLink from '@/components/admin/EventReservationsNavLink'
+import WaitlistNavLink from '@/components/admin/WaitlistNavLink'
 
 export const metadata: Metadata = {
   title: '管理画面 | 織はや',
@@ -24,7 +25,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </Link>
         <div className="flex gap-3 flex-wrap">
           <Link href="/admin" className="text-cream-200 hover:text-white text-sm font-medium transition-colors">注文一覧</Link>
-          <Link href="/admin/waitlist" className="text-cream-200 hover:text-white text-sm font-medium transition-colors">順番待ち</Link>
+          <WaitlistNavLink />
           <EventReservationsNavLink />
           <Link href="/admin/history" className="text-cream-200 hover:text-white text-sm font-medium transition-colors">履歴</Link>
           <Link href="/admin/takeout-entry" className="text-cream-200 hover:text-white text-sm font-medium transition-colors">店頭テイクアウト</Link>

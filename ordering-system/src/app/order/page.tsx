@@ -86,6 +86,7 @@ function OrderPageContent() {
     >
       <OrderUI
         tableId={tableId}
+        seat={seat}
         lineUserId={lineUserId}
         partySize={partySize}
         buildCompleteHref={(orderId) =>
