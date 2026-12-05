@@ -6,6 +6,7 @@ import { getAddFriendUrl, isLineFriend, sendLineMessage } from '@/lib/line-messa
 import { priceOrderItems } from '@/lib/order-pricing'
 import { isAdminRequest } from '@/lib/admin-auth'
 import { checkStock, countByStockKey, getStockContext, stockDateFor, syncAutoSoldOut } from '@/lib/stock'
+import { getTakeoutLeadMinutes } from '@/lib/settings'
 
 interface TakeoutOrderItem {
   product_id: string
@@ -17,6 +18,8 @@ interface TakeoutOrderItem {
   with_egg_yolk?: boolean
   /** 大満足120%おにぎりにする */
   with_large?: boolean
+  /** ドリンクのホット・アイス（甘酒） */
+  drink_temp?: string | null
   /** お弁当の中のおにぎりなら、何番目のお弁当に入るか */
   lunch_plate_index?: number | null
   /** お弁当の行が何番目か（中のおにぎりの lunch_plate_index と対応させる） */
@@ -199,6 +202,20 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       )
     }
+    // 今日の受け取りは、待ち時間（管理画面で15・30・45分から選ぶ）より後だけ
+    // 画面を開いたまま少し時間がたつこともあるので、5分までは受け付ける
+    if (pickupDate === today) {
+      const lead = await getTakeoutLeadMinutes(supabase)
+      const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000)
+      const nowMin = nowJst.getUTCHours() * 60 + nowJst.getUTCMinutes()
+      const [ph, pm] = pickupTime.split(':').map(Number)
+      if (ph * 60 + pm < nowMin + lead - 5) {
+        return NextResponse.json(
+          { error: `ただいま混み合っているため、本日のお受け取りは${lead}分後以降になります。お受け取りの時間を選び直してください。` },
+          { status: 409 },
+        )
+      }
+    }
   }
 
   // 仕込み数を入れている商品は、受け取り日の残り数を超える注文を断る
@@ -251,6 +268,8 @@ export async function POST(req: NextRequest) {
     with_large: !!item.with_large,
     // お弁当の中のおにぎりは、何番目のお弁当か（ほかの行は空。全行に明示する）
     lunch_plate_index: item.lunch_plate_index ?? null,
+    // ドリンクのホット・アイス（甘酒）。それ以外は空
+    drink_temp: item.drink_temp === 'hot' || item.drink_temp === 'ice' ? item.drink_temp : null,
   }))
 
   const { error: insertError } = await supabase

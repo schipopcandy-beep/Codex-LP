@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createServiceRoleClient } from '@/lib/supabase/server'
-import { TAKEOUT_BOOKING_DAYS, TAKEOUT_LEAD_MINUTES, generatePickupSlots, formatScheduleDate, type AvailableDay } from '@/lib/types'
+import { TAKEOUT_BOOKING_DAYS, generatePickupSlots, formatScheduleDate, type AvailableDay } from '@/lib/types'
 import { addDays, getEffectiveDays, todayJST } from '@/lib/business-hours'
+import { getTakeoutLeadMinutes } from '@/lib/settings'
 
 /** JST の現在時刻を HH:MM で返す */
 function currentTimeJST(): string {
@@ -22,7 +23,7 @@ export async function GET() {
   const nowTime = currentTimeJST()
 
   const dates = Array.from({ length: TAKEOUT_BOOKING_DAYS + 1 }, (_, i) => addDays(today, i))
-  const days = await getEffectiveDays(supabase, dates)
+  const [days, leadMinutes] = await Promise.all([getEffectiveDays(supabase, dates), getTakeoutLeadMinutes(supabase)])
 
   const available: AvailableDay[] = []
   for (const day of days) {
@@ -30,9 +31,9 @@ export async function GET() {
 
     let slots = generatePickupSlots(day.open_time, day.close_time)
 
-    // 今日の場合: 現在時刻 + TAKEOUT_LEAD_MINUTES 分 以降のスロットのみ
+    // 今日の場合: 現在時刻 + 待ち時間（管理画面で15・30・45分から選ぶ）以降のスロットのみ
     if (day.date === today) {
-      const minSlotMin = toMin(nowTime) + TAKEOUT_LEAD_MINUTES
+      const minSlotMin = toMin(nowTime) + leadMinutes
       slots = slots.filter((s) => toMin(s) >= minSlotMin)
     }
 
@@ -40,5 +41,6 @@ export async function GET() {
     available.push({ date: day.date, label: formatScheduleDate(day.date), slots })
   }
 
-  return NextResponse.json(available)
+  // 待ち時間は、注文画面の注意書きに使う
+  return NextResponse.json(available, { headers: { 'X-Takeout-Lead-Minutes': String(leadMinutes), 'Cache-Control': 'no-store' } })
 }

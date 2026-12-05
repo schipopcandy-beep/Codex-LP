@@ -90,6 +90,8 @@ npx next build           # ビルド（ここで失敗すると Cloud Run のデ
 | 売り切れ・残り数 | `src/lib/stock.ts`、`src/app/api/admin/stock/route.ts`。管理画面の「売り切れまで」は残りの数で、サーバーが仕込み数に直す |
 | 販売休止（期間つき） | `products.paused`・`paused_until`、`isPausedOn`・`isPausedToday` |
 | 営業日・営業時間 | `src/lib/business-hours.ts` |
+| テイクアウトの受け取りまでの待ち時間 | `src/lib/settings.ts`（表 `shop_settings`）。管理画面「注文一覧」のボタンで15・30・45分。毎日0時に15分へ戻す（`/api/cron/reset-sold-out`） |
+| 席でもう一度QRを読んだときの「ご注文済みの内容」 | `src/components/customer/OrderedSummary.tsx`、`/api/orders/current?seat=` |
 | 順番待ち | `src/lib/waitlist.ts`、`src/app/api/waitlist/`、`/admin/waitlist`、`/vacancy` |
 | 席のQRコード | `types.ts` の `SEAT_TABLE_IDS`・`LEGACY_SEAT_CODES_ENABLED` |
 | LINEの送信 | `src/lib/line-message.ts` |
