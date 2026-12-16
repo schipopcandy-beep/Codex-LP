@@ -610,13 +610,13 @@ export default function OrderUI({ tableId, seat, lineUserId, partySize, buildCom
             </div>
           )
 
-          // セット割の案内。店内は木曜に筋子の日、お持ち帰りを選んでいるときは平日のおにぎり3個セットも
+          // セット割の案内。店内は木曜に筋子の日、お持ち帰りを選んでいるときは平日のおにぎり5個セットも
           const todayWeekday = weekdayOf(todayJST())
           const setDealSection = (
             <SetDealCards
               key="set-deals"
               products={products}
-              showWeekday3={isTakeoutMode && todayWeekday >= 1 && todayWeekday <= 5}
+              showWeekdayBulk={isTakeoutMode && todayWeekday >= 1 && todayWeekday <= 5}
               showKinko={todayWeekday === 4}
               kinkoWhen="木曜限定"
               onAddKinko={(kinko, tonjiru) => {

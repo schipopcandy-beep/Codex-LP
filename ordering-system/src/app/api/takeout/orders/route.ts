@@ -263,7 +263,7 @@ export async function POST(req: NextRequest) {
 
   const orderId = newOrder.id
 
-  // セット割（平日のおにぎり3個・木曜の筋子の日）。受け取り日で決める。失敗しても注文は受ける
+  // セット割（平日のおにぎり5個・木曜の筋子の日）。受け取り日で決める。失敗しても注文は受ける
   const dealItems = await setDealItems(supabase, items, pickup_at?.split(' ')[0] ?? todayJST(), true).catch(() => [])
 
   const orderItems = [...items, ...dealItems.map((d) => ({ ...d, with_topping: false }))].map((item: TakeoutOrderItem) => ({

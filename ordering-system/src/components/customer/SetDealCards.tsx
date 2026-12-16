@@ -2,12 +2,12 @@
 
 import type { Product } from '@/lib/types'
 import { DISCOUNT_CATEGORY } from '@/lib/types'
-import { DEAL_KINKO_NAME, DEAL_WEEKDAY3_NAME, KINKO_NAMES } from '@/lib/set-deals'
+import { DEAL_KINKO_NAME, KINKO_NAMES, WEEKDAY_BULK_COUNT, findWeekdayBulkDeal } from '@/lib/set-deals'
 
 interface Props {
   products: Product[]
-  /** 平日のおにぎり3個セットの案内を出すか（テイクアウトだけ） */
-  showWeekday3: boolean
+  /** 平日のおにぎり5個セットの案内を出すか（テイクアウトだけ） */
+  showWeekdayBulk: boolean
   /** 筋子の日の案内を出すか */
   showKinko: boolean
   /** 筋子の日の案内の言い方（テイクアウトは受け取り日で決まる） */
@@ -23,15 +23,16 @@ function discountOf(products: Product[], name: string): number | null {
 }
 
 /**
- * セット割の案内（平日のおにぎり3個セット・木曜の筋子の日）
+ * セット割の案内（平日のおにぎり5個セット・木曜の筋子の日）
  * 割引は、条件に合えばカートと注文で自動で付く。ここは案内と、筋子の日の品をまとめて入れるボタンだけ
  */
-export default function SetDealCards({ products, showWeekday3, showKinko, kinkoWhen, onAddKinko }: Props) {
-  const weekday3 = showWeekday3 ? discountOf(products, DEAL_WEEKDAY3_NAME) : null
+export default function SetDealCards({ products, showWeekdayBulk, showKinko, kinkoWhen, onAddKinko }: Props) {
+  const bulkDeal = showWeekdayBulk ? findWeekdayBulkDeal(products) : undefined
+  const weekdayBulk = bulkDeal ? -bulkDeal.price : null
   const kinkoOff = showKinko ? discountOf(products, DEAL_KINKO_NAME) : null
   const kinko = KINKO_NAMES.map((n) => products.find((p) => p.name === n && !p.is_sold_out)).find(Boolean)
   const tonjiru = products.find((p) => p.name.includes('豚汁') && !p.is_sold_out)
-  if (weekday3 == null && kinkoOff == null) return null
+  if (weekdayBulk == null && kinkoOff == null) return null
 
   return (
     <div className="space-y-2">
@@ -54,12 +55,12 @@ export default function SetDealCards({ products, showWeekday3, showKinko, kinkoW
           <p className="text-xs text-brown-500">あとは好きなおにぎりを1個選ぶと、カートで自動で割り引かれます。</p>
         </section>
       )}
-      {weekday3 != null && (
+      {weekdayBulk != null && (
         <section className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 space-y-1">
           <p className="text-xs font-bold text-amber-800">平日のお受け取り限定</p>
-          <p className="font-bold text-brown-800 text-lg leading-tight">おにぎり3個セット</p>
+          <p className="font-bold text-brown-800 text-lg leading-tight">おにぎり{WEEKDAY_BULK_COUNT}個セット</p>
           <p className="text-sm text-brown-700">
-            好きなおにぎり3個ごとに、<span className="font-bold text-red-700">{weekday3}円引き</span>（カートで自動で割り引かれます）
+            好きなおにぎり{WEEKDAY_BULK_COUNT}個ごとに、<span className="font-bold text-red-700">{weekdayBulk}円引き</span>（カートで自動で割り引かれます）
           </p>
         </section>
       )}

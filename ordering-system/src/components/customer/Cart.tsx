@@ -59,7 +59,7 @@ export default function Cart({
   const eatinCartItems = items.filter((item) => !item.is_takeout)
   const takeoutCartItems = items.filter((item) => item.is_takeout)
 
-  // セット割（木曜の筋子の日・お持ち帰り分の平日のおにぎり3個）。店内分とお持ち帰り分は別々に数える
+  // セット割（木曜の筋子の日・お持ち帰り分の平日のおにぎり5個）。店内分とお持ち帰り分は別々に数える
   const today = todayJST()
   const dealLines = [
     ...cartDealLines(allProducts, eatinCartItems, today, false),

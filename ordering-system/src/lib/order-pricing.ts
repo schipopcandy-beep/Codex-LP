@@ -116,7 +116,7 @@ export async function setDealItems(
     date,
     takeout,
   )
-  if (counts.kinko === 0 && counts.weekday3 === 0) return []
+  if (counts.kinko === 0 && counts.weekdayBulk === 0) return []
   const { data, error } = await supabase.from('products').select('id, name, price, category').eq('category', DISCOUNT_CATEGORY)
   if (error || !data) return []
   return setDealLines(data as { id: string; name: string; price: number; category: string }[], counts).map((l) => ({
