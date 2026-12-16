@@ -162,7 +162,7 @@ export async function POST(req: NextRequest) {
     ...(hasDrinkTemps ? { drink_temp: validDrinkTemp(item.drink_temp) } : {}),
   }))
 
-  // セット割（木曜の筋子の日・お持ち帰り分の平日のおにぎり3個）。店内分とお持ち帰り分は別々に数える
+  // セット割（木曜の筋子の日・お持ち帰り分の平日のおにぎり5個）。店内分とお持ち帰り分は別々に数える
   // 失敗しても注文は受ける
   const today = todayJST()
   const [eatinDeals, takeoutDeals] = await Promise.all([

@@ -60,7 +60,7 @@ export default function TakeoutCart({
   const [confirmed, setConfirmed] = useState(false)
   /** 今日の受け取りまでの待ち時間（混雑時は管理画面で30分・45分に延ばす） */
   const [leadMinutes, setLeadMinutes] = useState(TAKEOUT_LEAD_MINUTES)
-  // セット割（平日のおにぎり3個・木曜の筋子の日）。受け取り日で決まる（席からのお持ち帰りは今日）
+  // セット割（平日のおにぎり5個・木曜の筋子の日）。受け取り日で決まる（席からのお持ち帰りは今日）
   const dealLines = cartDealLines(allProducts, items, (!isSeatOrder && pickupDate) || todayJST(), true)
   const total =
     calcCartTotal(items) +

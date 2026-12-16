@@ -87,7 +87,7 @@ npx next build           # ビルド（ここで失敗すると Cloud Run のデ
 | 店内注文の画面 | `src/components/customer/OrderUI.tsx`、`src/app/api/orders/route.ts` |
 | テイクアウトの画面 | `src/components/customer/TakeoutUI.tsx`・`TakeoutCart.tsx`、`src/app/api/takeout/orders/route.ts` |
 | 値段の付け直し | `src/lib/order-pricing.ts` |
-| セット割（平日のお持ち帰りおにぎり3個・木曜の筋子の日） | `src/lib/set-deals.ts`。値段がマイナスの商品（カテゴリ「割引」）を、注文を受けるサーバーが自動で明細に付ける（`setDealItems`）。お客様が送った割引の商品は受け付けない。カートは `cartDealLines` で同じ計算をして見せる。金額は商品の値段で変える |
+| セット割（平日のお持ち帰りおにぎり5個・木曜の筋子の日） | `src/lib/set-deals.ts`。値段がマイナスの商品（カテゴリ「割引」）を、注文を受けるサーバーが自動で明細に付ける（`setDealItems`）。お客様が送った割引の商品は受け付けない。カートは `cartDealLines` で同じ計算をして見せる。金額は商品の値段で変える |
 | 売り切れ・残り数 | `src/lib/stock.ts`、`src/app/api/admin/stock/route.ts`。管理画面の「売り切れまで」は残りの数で、サーバーが仕込み数に直す |
 | 販売休止（期間つき） | `products.paused`・`paused_until`、`isPausedOn`・`isPausedToday` |
 | 営業日・営業時間 | `src/lib/business-hours.ts` |

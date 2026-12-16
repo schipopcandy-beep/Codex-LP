@@ -424,10 +424,10 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
               )
             })()}
 
-            {/* セット割の案内（平日のおにぎり3個セット・木曜の筋子の日）。席からのお持ち帰りは今日で決まる */}
+            {/* セット割の案内（平日のおにぎり5個セット・木曜の筋子の日）。席からのお持ち帰りは今日で決まる */}
             <SetDealCards
               products={products}
-              showWeekday3={!isSeatOrder || (weekdayOf(todayJST()) >= 1 && weekdayOf(todayJST()) <= 5)}
+              showWeekdayBulk={!isSeatOrder || (weekdayOf(todayJST()) >= 1 && weekdayOf(todayJST()) <= 5)}
               showKinko={!isSeatOrder || weekdayOf(todayJST()) === 4}
               kinkoWhen={isSeatOrder ? '木曜限定' : '木曜のお受け取り限定'}
               onAddKinko={(kinko, tonjiru) => {

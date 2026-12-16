@@ -120,7 +120,7 @@ export default function TakeoutEntryPage() {
     [products, quantities],
   )
 
-  // セット割（平日のおにぎり3個・木曜の筋子の日）。店頭の受け取りは今日なので今日で決める。登録するとサーバーが自動で付ける
+  // セット割（平日のおにぎり5個・木曜の筋子の日）。店頭の受け取りは今日なので今日で決める。登録するとサーバーが自動で付ける
   const dealLines = cartDealLines(products, lines, todayJST(), true)
   const total =
     lines.reduce((sum, l) => sum + (l.product.price + optionPrice(l)) * l.quantity, 0) +
