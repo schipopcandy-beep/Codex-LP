@@ -9,8 +9,9 @@ import RecommendedItem from '@/components/customer/RecommendedItem'
 import RecommendedSet from '@/components/customer/RecommendedSet'
 import LunchPlateSheet from '@/components/customer/LunchPlateSheet'
 import DrinkCard from '@/components/customer/DrinkCard'
+import SetDealCards from '@/components/customer/SetDealCards'
 import type { Product, CartItem, CartPlate, LunchNigiriUnit, NigiriOptions, OptionSoldOut } from '@/lib/types'
-import { addDays, todayJST } from '@/lib/business-hours'
+import { addDays, todayJST, weekdayOf } from '@/lib/business-hours'
 import {
   type DrinkTemp,
   storageUrl,
@@ -422,6 +423,18 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
                 )
               )
             })()}
+
+            {/* セット割の案内（平日のおにぎり3個セット・木曜の筋子の日）。席からのお持ち帰りは今日で決まる */}
+            <SetDealCards
+              products={products}
+              showWeekday3={!isSeatOrder || (weekdayOf(todayJST()) >= 1 && weekdayOf(todayJST()) <= 5)}
+              showKinko={!isSeatOrder || weekdayOf(todayJST()) === 4}
+              kinkoWhen={isSeatOrder ? '木曜限定' : '木曜のお受け取り限定'}
+              onAddKinko={(kinko, tonjiru) => {
+                handleAdd(kinko, NO_OPTIONS)
+                handleAdd(tonjiru, NO_OPTIONS)
+              }}
+            />
 
             {/* 甘酒（ドリンクで唯一テイクアウトできる。今日受け取れないときは出さない）。豆乳追加はカードの中で選ぶ */}
             {products

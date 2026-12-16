@@ -11,6 +11,9 @@ import {
 } from '@/lib/types'
 import TonjiruSuggestion from '@/components/customer/TonjiruSuggestion'
 import DinerSplitPopup, { type DinerAssignment } from '@/components/customer/DinerSplitPopup'
+import DealLines from '@/components/customer/DealLines'
+import { cartDealLines } from '@/lib/set-deals'
+import { todayJST } from '@/lib/business-hours'
 
 interface Props {
   items: CartItem[]
@@ -53,11 +56,21 @@ export default function Cart({
 
   const hasTonjiru = tonjiruProduct ? items.some((i) => i.product.id === tonjiruProduct.id) : true
 
-  const total = calcCartTotal(items) + plates.reduce((sum, p) => sum + calcPlatePrice(p, allProducts), 0)
-  const totalCount = items.reduce((s, i) => s + i.quantity, 0) + plates.length
-
   const eatinCartItems = items.filter((item) => !item.is_takeout)
   const takeoutCartItems = items.filter((item) => item.is_takeout)
+
+  // セット割（木曜の筋子の日・お持ち帰り分の平日のおにぎり3個）。店内分とお持ち帰り分は別々に数える
+  const today = todayJST()
+  const dealLines = [
+    ...cartDealLines(allProducts, eatinCartItems, today, false),
+    ...cartDealLines(allProducts, takeoutCartItems, today, true).map((d) => ({ ...d, name: `${d.name}（お持ち帰り）` })),
+  ]
+
+  const total =
+    calcCartTotal(items) +
+    plates.reduce((sum, p) => sum + calcPlatePrice(p, allProducts), 0) +
+    dealLines.reduce((sum, d) => sum + d.amount, 0)
+  const totalCount = items.reduce((s, i) => s + i.quantity, 0) + plates.length
   /** 注文者ごとに分ける対象（店内で食べるおにぎり。ランチプレートの中のおにぎりはプレートで分かれるので含めない） */
   const dinerSplitItems = eatinCartItems.filter((item) => isToppingSelectable(item.product))
   const needsDinerSplit =
@@ -231,6 +244,7 @@ export default function Cart({
             </div>
 
             <div className="px-4 py-4 border-t border-cream-300 space-y-3">
+              <DealLines lines={dealLines} />
               <div className="flex justify-between items-center">
                 <span className="text-xl font-bold text-brown-800">合計</span>
                 <span className="text-2xl font-bold text-brown-700 tabular-nums">

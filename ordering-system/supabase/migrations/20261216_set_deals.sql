@@ -1,0 +1,15 @@
+-- 2026-12-16 セット割（平日のお持ち帰り「おにぎり3個セット」・木曜限定「筋子の日」）
+--
+-- セット割は、値段がマイナスの商品（カテゴリ「割引」）として登録し、
+-- 条件に合う注文に、注文を受けるサーバーが自動で明細を付ける（src/lib/set-deals.ts）
+-- - セット割（平日おにぎり3個）：テイクアウトで、平日（月〜金）受け取りのおにぎり3個ごとに −100円
+-- - セット割（木曜 筋子の日）：木曜に、極み筋子かしゃけ筋子＋おにぎり1個＋豚汁で −100円（店内・テイクアウト）
+-- 割引の金額を変えるときは、この商品の値段を変える。やめるときは、この商品を消す（または名前を変える）
+--
+-- そのために、値段が0円未満を禁止している決まりをゆるめる
+-- - 商品：0円以上。ただし「割引」の商品だけマイナスにできる
+-- - 明細：-1000円以上（セット割の明細のため）
+--
+-- 実行方法: Supabase ダッシュボード → SQL Editor に貼り付けて Run
+-- 何度実行しても同じ結果になる
+DO $$ DECLARE r record; BEGIN FOR r IN SELECT conname FROM pg_constraint WHERE conrelid = 'products'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%price >= 0%' LOOP EXECUTE format('ALTER TABLE products DROP CONSTRAINT %I', r.conname); END LOOP; FOR r IN SELECT conname FROM pg_constraint WHERE conrelid = 'order_items'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%unit_price >= 0%' LOOP EXECUTE format('ALTER TABLE order_items DROP CONSTRAINT %I', r.conname); END LOOP; END $$; ALTER TABLE products DROP CONSTRAINT IF EXISTS products_price_or_discount_check; ALTER TABLE products ADD CONSTRAINT products_price_or_discount_check CHECK (price >= 0 OR category = '割引'); ALTER TABLE order_items DROP CONSTRAINT IF EXISTS order_items_unit_price_floor_check; ALTER TABLE order_items ADD CONSTRAINT order_items_unit_price_floor_check CHECK (unit_price >= -1000); INSERT INTO products (name, price, description, category, sort_order, is_sold_out, topping_available) SELECT 'セット割（平日おにぎり3個）', -100, '平日のお受け取りのテイクアウトで、おにぎり3個ごとに100円引き（自動）', '割引', 9000, false, false WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'セット割（平日おにぎり3個）'); INSERT INTO products (name, price, description, category, sort_order, is_sold_out, topping_available) SELECT 'セット割（木曜 筋子の日）', -100, '木曜に、極み筋子かしゃけ筋子＋おにぎり1個＋豚汁で100円引き（自動）', '割引', 9001, false, false WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'セット割（木曜 筋子の日）');

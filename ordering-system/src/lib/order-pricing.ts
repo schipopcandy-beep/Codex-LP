@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { getSetSurcharge, isNigiriSet, isToppingSelectable, setNigiriCount, type Product } from '@/lib/types'
+import { DISCOUNT_CATEGORY, getSetSurcharge, isNigiriSet, isToppingSelectable, setNigiriCount, type Product } from '@/lib/types'
+import { countSetDeals, setDealLines } from '@/lib/set-deals'
 
 /** 1行で注文できる最大の個数 */
 const MAX_QUANTITY = 99
@@ -48,6 +49,10 @@ export async function priceOrderItems<T extends PricedInput>(
   if (error) return { error: error.message }
   const products = new Map(((data ?? []) as Product[]).map((p) => [p.id, p]))
   if (ids.some((id) => !products.has(id))) return { error: '見つからない商品があります。画面を開き直してください' }
+  // セット割はサーバーが付けるもの。画面から送られてきても受け付けない
+  if ([...products.values()].some((p) => p.category === DISCOUNT_CATEGORY)) {
+    return { error: '選べない商品があります。画面を開き直してください' }
+  }
 
   // 何番目の入れ物（ランチプレート・お弁当）が何の商品か
   const containers = new Map<number, Product>()
@@ -94,4 +99,30 @@ export async function priceOrderItems<T extends PricedInput>(
       }
     }),
   }
+}
+
+/**
+ * 注文に付けるセット割の明細（src/lib/set-deals.ts の決まり）
+ * date は店内なら注文日、テイクアウトなら受け取り日（YYYY-MM-DD）。セット割の商品がない・読めないときは空
+ */
+export async function setDealItems(
+  supabase: SupabaseClient,
+  items: { product_name: string; product_category: string; quantity: number; lunch_plate_index?: number | null }[],
+  date: string,
+  takeout: boolean,
+): Promise<{ product_id: string; product_name: string; quantity: number; unit_price: number }[]> {
+  const counts = countSetDeals(
+    items.map((i) => ({ name: i.product_name, category: i.product_category, quantity: i.quantity, inContainer: i.lunch_plate_index != null })),
+    date,
+    takeout,
+  )
+  if (counts.kinko === 0 && counts.weekday3 === 0) return []
+  const { data, error } = await supabase.from('products').select('id, name, price, category').eq('category', DISCOUNT_CATEGORY)
+  if (error || !data) return []
+  return setDealLines(data as { id: string; name: string; price: number; category: string }[], counts).map((l) => ({
+    product_id: l.product.id,
+    product_name: l.product.name,
+    quantity: l.quantity,
+    unit_price: l.product.price,
+  }))
 }

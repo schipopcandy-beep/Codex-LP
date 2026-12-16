@@ -5,6 +5,7 @@ import type { Order, OrderItem, Product } from '@/lib/types'
 import { useConfirm } from '@/components/admin/useConfirm'
 import {
   RETIRED_CATEGORY,
+  DISCOUNT_CATEGORY,
   EGG_YOLK_CART_LABEL,
   EGG_YOLK_PRICE,
   LARGE_CART_LABEL,
@@ -85,7 +86,7 @@ export default function OrderEditPanel({ order, onChanged }: Props) {
 
   const onigiri = products.filter(isToppingSelectable)
   // 販売終了の商品は足せない
-  const addable = products.filter((p) => !isNigiriSet(p) && p.category !== RETIRED_CATEGORY)
+  const addable = products.filter((p) => !isNigiriSet(p) && p.category !== RETIRED_CATEGORY && p.category !== DISCOUNT_CATEGORY)
   const addProduct = addable.find((p) => p.id === addProductId)
   const isEatin = order.table_id !== TAKEOUT_TABLE_ID
 

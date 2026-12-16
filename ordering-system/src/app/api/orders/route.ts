@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceRoleClient } from '@/lib/supabase/server'
 import { checkStock, countByStockKey, getStockContext, syncAutoSoldOut } from '@/lib/stock'
 import { todayJST } from '@/lib/business-hours'
-import { priceOrderItems } from '@/lib/order-pricing'
+import { priceOrderItems, setDealItems } from '@/lib/order-pricing'
 import { isPausedOn } from '@/lib/types'
 
 interface OrderRequestBody {
@@ -161,6 +161,30 @@ export async function POST(req: NextRequest) {
     ...(hasDiners ? { diner_no: validDinerNo(item.diner_no) } : {}),
     ...(hasDrinkTemps ? { drink_temp: validDrinkTemp(item.drink_temp) } : {}),
   }))
+
+  // セット割（木曜の筋子の日・お持ち帰り分の平日のおにぎり3個）。店内分とお持ち帰り分は別々に数える
+  // 失敗しても注文は受ける
+  const today = todayJST()
+  const [eatinDeals, takeoutDeals] = await Promise.all([
+    setDealItems(supabase, items.filter((i) => !i.is_takeout), today, false).catch(() => []),
+    setDealItems(supabase, items.filter((i) => i.is_takeout), today, true).catch(() => []),
+  ])
+  for (const [deals, isTakeout] of [[eatinDeals, false], [takeoutDeals, true]] as const) {
+    for (const d of deals) {
+      orderItems.push({
+        order_id: orderId,
+        product_id: d.product_id,
+        quantity: d.quantity,
+        unit_price: d.unit_price,
+        with_topping: false,
+        with_egg_yolk: false,
+        with_large: false,
+        is_takeout: isTakeout,
+        ...(hasDiners ? { diner_no: null } : {}),
+        ...(hasDrinkTemps ? { drink_temp: null } : {}),
+      })
+    }
+  }
 
   const { error: insertError } = await supabase
     .from('order_items')
