@@ -12,6 +12,8 @@ interface Props {
   showKinko: boolean
   /** 筋子の日の案内の言い方（テイクアウトは受け取り日で決まる） */
   kinkoWhen: string
+  /** 筋子の日の案内を目立つ色（赤）にするか。木曜は赤、それ以外の日はほかの案内と同じ色 */
+  kinkoHighlight?: boolean
   /** 「筋子と豚汁を入れる」を押したとき */
   onAddKinko?: (kinko: Product, tonjiru: Product) => void
 }
@@ -26,7 +28,7 @@ function discountOf(products: Product[], name: string): number | null {
  * セット割の案内（平日のおにぎり5個セット・木曜の筋子の日）
  * 割引は、条件に合えばカートと注文で自動で付く。ここは案内と、筋子の日の品をまとめて入れるボタンだけ
  */
-export default function SetDealCards({ products, showWeekdayBulk, showKinko, kinkoWhen, onAddKinko }: Props) {
+export default function SetDealCards({ products, showWeekdayBulk, showKinko, kinkoWhen, kinkoHighlight = true, onAddKinko }: Props) {
   const bulkDeal = showWeekdayBulk ? findWeekdayBulkDeal(products) : undefined
   const weekdayBulk = bulkDeal ? -bulkDeal.price : null
   const kinkoOff = showKinko ? discountOf(products, DEAL_KINKO_NAME) : null
@@ -37,8 +39,12 @@ export default function SetDealCards({ products, showWeekdayBulk, showKinko, kin
   return (
     <div className="space-y-2">
       {kinkoOff != null && (
-        <section className="rounded-2xl border-2 border-red-300 bg-red-50 px-4 py-3 space-y-2">
-          <p className="text-xs font-bold text-red-700">{kinkoWhen}</p>
+        <section
+          className={`rounded-2xl border-2 px-4 py-3 space-y-2 ${
+            kinkoHighlight ? 'border-red-300 bg-red-50' : 'border-amber-300 bg-amber-50'
+          }`}
+        >
+          <p className={`text-xs font-bold ${kinkoHighlight ? 'text-red-700' : 'text-amber-800'}`}>{kinkoWhen}</p>
           <p className="font-bold text-brown-800 text-lg leading-tight">筋子の日</p>
           <p className="text-sm text-brown-700">
             極み筋子かしゃけ筋子＋おにぎり1個＋豚汁で、<span className="font-bold text-red-700">{kinkoOff}円引き</span>
@@ -47,7 +53,9 @@ export default function SetDealCards({ products, showWeekdayBulk, showKinko, kin
             <button
               type="button"
               onClick={() => onAddKinko(kinko, tonjiru)}
-              className="w-full py-2 rounded-xl bg-red-600 text-white text-sm font-bold active:bg-red-700"
+              className={`w-full py-2 rounded-xl text-white text-sm font-bold ${
+                kinkoHighlight ? 'bg-red-600 active:bg-red-700' : 'bg-brown-600 active:bg-brown-700'
+              }`}
             >
               {kinko.name}と豚汁をカートに入れる
             </button>
