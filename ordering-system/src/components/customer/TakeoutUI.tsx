@@ -430,6 +430,8 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
               showWeekdayBulk={!isSeatOrder || (weekdayOf(todayJST()) >= 1 && weekdayOf(todayJST()) <= 5)}
               showKinko={!isSeatOrder || weekdayOf(todayJST()) === 4}
               kinkoWhen={isSeatOrder ? '木曜限定' : '木曜のお受け取り限定'}
+              // 今日が木曜なら目立つ色（赤）、ほかの日はほかの案内と同じ色
+              kinkoHighlight={weekdayOf(todayJST()) === 4}
               onAddKinko={(kinko, tonjiru) => {
                 handleAdd(kinko, NO_OPTIONS)
                 handleAdd(tonjiru, NO_OPTIONS)
