@@ -132,9 +132,15 @@ export const PLACEHOLDER_PRODUCT_NAME = 'テイクアウト（品目未指定）
  */
 export const RETIRED_CATEGORY = '販売終了'
 
-/** お客様のメニューに出さない商品か（店頭入力用・販売終了） */
+/**
+ * セット割の商品のカテゴリ名（値段はマイナス。サーバーが注文に自動で付ける。src/lib/set-deals.ts）
+ * お客様が選んで注文に入れることはできない
+ */
+export const DISCOUNT_CATEGORY = '割引'
+
+/** お客様のメニューに出さない商品か（店頭入力用・販売終了・セット割） */
 export function isHiddenFromMenu(product: { category: string }): boolean {
-  return product.category === PLACEHOLDER_CATEGORY || product.category === RETIRED_CATEGORY
+  return product.category === PLACEHOLDER_CATEGORY || product.category === RETIRED_CATEGORY || product.category === DISCOUNT_CATEGORY
 }
 
 /** 「海苔をとろろ昆布に変更」を選べるか（もともととろろ昆布のおにぎりでは選べない） */

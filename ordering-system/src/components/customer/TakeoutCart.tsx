@@ -5,6 +5,9 @@ import type { CartItem, CartPlate, Product } from '@/lib/types'
 import { TAKEOUT_LEAD_MINUTES, calcCartTotal, calcPlatePrice, optionLabel, optionPrice } from '@/lib/types'
 import TonjiruSuggestion from '@/components/customer/TonjiruSuggestion'
 import PickupDateTimePicker from '@/components/customer/PickupDateTimePicker'
+import DealLines from '@/components/customer/DealLines'
+import { cartDealLines } from '@/lib/set-deals'
+import { todayJST } from '@/lib/business-hours'
 
 interface Props {
   items: CartItem[]
@@ -57,7 +60,12 @@ export default function TakeoutCart({
   const [confirmed, setConfirmed] = useState(false)
   /** 今日の受け取りまでの待ち時間（混雑時は管理画面で30分・45分に延ばす） */
   const [leadMinutes, setLeadMinutes] = useState(TAKEOUT_LEAD_MINUTES)
-  const total = calcCartTotal(items) + bentos.reduce((sum, b) => sum + calcPlatePrice(b, allProducts), 0)
+  // セット割（平日のおにぎり3個・木曜の筋子の日）。受け取り日で決まる（席からのお持ち帰りは今日）
+  const dealLines = cartDealLines(allProducts, items, (!isSeatOrder && pickupDate) || todayJST(), true)
+  const total =
+    calcCartTotal(items) +
+    bentos.reduce((sum, b) => sum + calcPlatePrice(b, allProducts), 0) +
+    dealLines.reduce((sum, d) => sum + d.amount, 0)
   const totalCount = items.reduce((s, i) => s + i.quantity, 0) + bentos.length
   // 席からのお持ち帰りは、その場でお渡しするため受取日時を選ばない
   const pickupReady = isSeatOrder || !!(pickupDate && pickupTime)
@@ -240,6 +248,7 @@ export default function TakeoutCart({
 
               {/* 合計・確認・注文ボタン */}
               <div className="border-t border-cream-300 pt-4 space-y-3">
+                <DealLines lines={dealLines} />
                 <div className="flex justify-between items-center">
                   <span className="text-xl font-bold text-brown-800">合計</span>
                   <span className="text-2xl font-bold text-brown-700 tabular-nums">

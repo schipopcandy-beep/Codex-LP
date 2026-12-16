@@ -3,7 +3,7 @@ import { createServiceRoleClient } from '@/lib/supabase/server'
 import { BENTO_LEAD_DAYS, CUSTOMER_FEATURES, TAKEOUT_BOOKING_DAYS, TAKEOUT_TABLE_ID, isBento, isPausedOn, formatScheduleDate, generatePickupSlots, optionLabel, optionPrice } from '@/lib/types'
 import { addDays, getEffectiveDays, todayJST } from '@/lib/business-hours'
 import { getAddFriendUrl, isLineFriend, sendLineMessage } from '@/lib/line-message'
-import { priceOrderItems } from '@/lib/order-pricing'
+import { priceOrderItems, setDealItems } from '@/lib/order-pricing'
 import { isAdminRequest } from '@/lib/admin-auth'
 import { checkStock, countByStockKey, getStockContext, stockDateFor, syncAutoSoldOut } from '@/lib/stock'
 import { getTakeoutLeadMinutes } from '@/lib/settings'
@@ -61,6 +61,11 @@ function buildOrderMessage(
     if (item.lunch_plate_index != null) {
       // お弁当の中のおにぎり（追加料金があるときだけ金額を出す）
       lines.push(`　└ ${item.product_name}${toppingNote}${item.quantity > 1 ? ` ×${item.quantity}` : ''}${subtotal > 0 ? `　+¥${subtotal.toLocaleString()}` : ''}`)
+      continue
+    }
+    if (subtotal < 0) {
+      // セット割
+      lines.push(`・${item.product_name}${item.quantity > 1 ? ` ×${item.quantity}` : ''}　−¥${(-subtotal).toLocaleString()}`)
       continue
     }
     lines.push(`・${item.product_name}${toppingNote} ×${item.quantity}　¥${subtotal.toLocaleString()}`)
@@ -258,7 +263,10 @@ export async function POST(req: NextRequest) {
 
   const orderId = newOrder.id
 
-  const orderItems = items.map((item) => ({
+  // セット割（平日のおにぎり3個・木曜の筋子の日）。受け取り日で決める。失敗しても注文は受ける
+  const dealItems = await setDealItems(supabase, items, pickup_at?.split(' ')[0] ?? todayJST(), true).catch(() => [])
+
+  const orderItems = [...items, ...dealItems.map((d) => ({ ...d, with_topping: false }))].map((item: TakeoutOrderItem) => ({
     order_id: orderId,
     product_id: item.product_id,
     quantity: item.quantity,
@@ -285,7 +293,7 @@ export async function POST(req: NextRequest) {
 
   // LINE プッシュメッセージ送信（失敗しても注文自体は成功）
   if (line_user_id) {
-    const message = buildOrderMessage(orderId, items, pickup_at)
+    const message = buildOrderMessage(orderId, [...items, ...dealItems.map((d) => ({ ...d, with_topping: false }))], pickup_at)
     await sendLineMessage(line_user_id, message).catch((err) =>
       console.error('LINE push message failed:', err),
     )

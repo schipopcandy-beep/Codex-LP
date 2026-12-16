@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { cartDealLines } from '@/lib/set-deals'
+import { todayJST } from '@/lib/business-hours'
 import type { NigiriOptions, OptionSoldOut, Product } from '@/lib/types'
 import {
   ALL_OPTION_COMBOS,
@@ -118,7 +120,11 @@ export default function TakeoutEntryPage() {
     [products, quantities],
   )
 
-  const total = lines.reduce((sum, l) => sum + (l.product.price + optionPrice(l)) * l.quantity, 0)
+  // セット割（平日のおにぎり3個・木曜の筋子の日）。店頭の受け取りは今日なので今日で決める。登録するとサーバーが自動で付ける
+  const dealLines = cartDealLines(products, lines, todayJST(), true)
+  const total =
+    lines.reduce((sum, l) => sum + (l.product.price + optionPrice(l)) * l.quantity, 0) +
+    dealLines.reduce((sum, d) => sum + d.amount, 0)
   const totalCount = lines.reduce((sum, l) => sum + l.quantity, 0)
 
   const handleSubmit = async () => {
@@ -435,6 +441,15 @@ export default function TakeoutEntryPage() {
                   <span className="tabular-nums">
                     ¥{((l.product.price + optionPrice(l)) * l.quantity).toLocaleString()}
                   </span>
+                </p>
+              ))}
+              {dealLines.map((d) => (
+                <p key={d.name} className="flex justify-between gap-2 font-bold text-red-700">
+                  <span>
+                    {d.name}
+                    {d.quantity > 1 && <span> ×{d.quantity}</span>}
+                  </span>
+                  <span className="tabular-nums">−¥{(-d.amount).toLocaleString()}</span>
                 </p>
               ))}
             </div>

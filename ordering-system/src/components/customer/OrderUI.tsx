@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import ProductCard from '@/components/customer/ProductCard'
 import DrinkCard from '@/components/customer/DrinkCard'
+import SetDealCards from '@/components/customer/SetDealCards'
+import { todayJST, weekdayOf } from '@/lib/business-hours'
 import OrderedSummary from '@/components/customer/OrderedSummary'
 import type { DinerAssignment } from '@/components/customer/DinerSplitPopup'
 import Cart from '@/components/customer/Cart'
@@ -608,6 +610,22 @@ export default function OrderUI({ tableId, seat, lineUserId, partySize, buildCom
             </div>
           )
 
+          // セット割の案内。店内は木曜に筋子の日、お持ち帰りを選んでいるときは平日のおにぎり3個セットも
+          const todayWeekday = weekdayOf(todayJST())
+          const setDealSection = (
+            <SetDealCards
+              key="set-deals"
+              products={products}
+              showWeekday3={isTakeoutMode && todayWeekday >= 1 && todayWeekday <= 5}
+              showKinko={todayWeekday === 4}
+              kinkoWhen="木曜限定"
+              onAddKinko={(kinko, tonjiru) => {
+                handleAdd(kinko, NO_OPTIONS)
+                handleAdd(tonjiru, NO_OPTIONS)
+              }}
+            />
+          )
+
           // ─ 各セクションを変数化し、ランチタイム中はドリンクをおにぎりの上に表示する ─
           const lunchPlateSection = lunchPlateProducts.length > 0 && (
             <section key="lunch-plate">
@@ -683,6 +701,7 @@ export default function OrderUI({ tableId, seat, lineUserId, partySize, buildCom
               <>
                 {recommendedSection}
                 {limitedSection}
+                {setDealSection}
                 {nigiriSection}
                 {sideSection}
               </>
@@ -697,6 +716,7 @@ export default function OrderUI({ tableId, seat, lineUserId, partySize, buildCom
               {eatinSetSection}
               {recommendedSection}
               {limitedSection}
+              {setDealSection}
               {featuredDrinkSection}
               {lunchPlateSection}
               {drinkSection}
@@ -708,6 +728,7 @@ export default function OrderUI({ tableId, seat, lineUserId, partySize, buildCom
               {eatinSetSection}
               {recommendedSection}
               {limitedSection}
+              {setDealSection}
               {featuredDrinkSection}
               {lunchPlateSection}
               {nigiriSection}
