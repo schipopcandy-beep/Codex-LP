@@ -6,6 +6,7 @@ import Image from 'next/image'
 import ProductCard from '@/components/customer/ProductCard'
 import DrinkCard from '@/components/customer/DrinkCard'
 import SetDealCards from '@/components/customer/SetDealCards'
+import CategoryTabs from '@/components/customer/CategoryTabs'
 import { todayJST, weekdayOf } from '@/lib/business-hours'
 import OrderedSummary from '@/components/customer/OrderedSummary'
 import type { DinerAssignment } from '@/components/customer/DinerSplitPopup'
@@ -489,6 +490,18 @@ export default function OrderUI({ tableId, seat, lineUserId, partySize, buildCom
             ))}
           </div>
         </div>
+        {/* カテゴリのタブ（押すとそこへ移動。スクロールに合わせて切りかわる） */}
+        {!loading && (
+          <CategoryTabs
+            tabs={[
+              { id: 'sec-recommend', label: 'おすすめ' },
+              ...(!isTakeoutMode && lunchPlateProducts.length > 0 ? [{ id: 'sec-plate', label: 'ランチプレート' }] : []),
+              { id: 'sec-nigiri', label: 'おにぎり' },
+              ...(sideProducts.length > 0 ? [{ id: 'sec-side', label: 'サイド' }] : []),
+              ...(!isTakeoutMode && drinkProducts.length > 0 ? [{ id: 'sec-drink', label: 'ドリンク' }] : []),
+            ]}
+          />
+        )}
       </header>
 
       {/* 店内写真ヒーロー */}
@@ -628,7 +641,7 @@ export default function OrderUI({ tableId, seat, lineUserId, partySize, buildCom
 
           // ─ 各セクションを変数化し、ランチタイム中はドリンクをおにぎりの上に表示する ─
           const lunchPlateSection = lunchPlateProducts.length > 0 && (
-            <section key="lunch-plate">
+            <section key="lunch-plate" id="sec-plate">
               <h1 className="section-title mb-1 px-1">ランチプレート</h1>
               <p className={`text-xs mb-3 px-1 ${plateOrderable ? 'text-brown-500' : 'text-amber-700 font-medium'}`}>
                 {plateOrderable
@@ -652,7 +665,7 @@ export default function OrderUI({ tableId, seat, lineUserId, partySize, buildCom
           )
 
           const nigiriSection = (
-            <section key="nigiri">
+            <section key="nigiri" id="sec-nigiri">
               <h2 className="section-title mb-3 px-1">おにぎり</h2>
               <div className="grid grid-cols-2 gap-3">
                 {nigiriProducts.map((product) => (
@@ -670,7 +683,7 @@ export default function OrderUI({ tableId, seat, lineUserId, partySize, buildCom
           )
 
           const sideSection = sideProducts.length > 0 && (
-            <section key="side">
+            <section key="side" id="sec-side">
               <h2 className="section-title mb-3 px-1">サイド</h2>
               <div className="grid grid-cols-2 gap-3">
                 {sideProducts.map((product) => (
@@ -687,7 +700,7 @@ export default function OrderUI({ tableId, seat, lineUserId, partySize, buildCom
           )
 
           const drinkSection = drinkProducts.length > 0 && (
-            <section key="drink">
+            <section key="drink" id="sec-drink">
               <h2 className="section-title mb-3 px-1">ドリンク</h2>
               <div className="space-y-2">
                 {drinkProducts.map(renderDrinkCard)}
@@ -695,41 +708,31 @@ export default function OrderUI({ tableId, seat, lineUserId, partySize, buildCom
             </section>
           )
 
-          // お持ち帰り: おにぎり → サイド（ランチプレート・ドリンクは店内のみ）
+          // おすすめ（タブ「おすすめ」の移動先）。お持ち帰りを選んでいるときは店内の定番セット・甘酒は出さない
+          const recommendGroup = (
+            <div key="recommend" id="sec-recommend" className="space-y-6">
+              {!isTakeoutMode && eatinSetSection}
+              {recommendedSection}
+              {limitedSection}
+              {setDealSection}
+              {!isTakeoutMode && featuredDrinkSection}
+            </div>
+          )
+
+          // 並びは上のタブと同じ：おすすめ → ランチプレート → おにぎり → サイド → ドリンク
+          // お持ち帰り: おすすめ → おにぎり → サイド（ランチプレート・ドリンクは店内のみ）
           if (isTakeoutMode) {
             return (
               <>
-                {recommendedSection}
-                {limitedSection}
-                {setDealSection}
+                {recommendGroup}
                 {nigiriSection}
                 {sideSection}
               </>
             )
           }
-
-          // ランチ中: プレート → ドリンク → おにぎり → サイド
-          // 通常時:   プレート → おにぎり → サイド → ドリンク
-          // ※ランチ中も全商品を注文できる。並び順だけを入れ替えている
-          return isLunchTime ? (
+          return (
             <>
-              {eatinSetSection}
-              {recommendedSection}
-              {limitedSection}
-              {setDealSection}
-              {featuredDrinkSection}
-              {lunchPlateSection}
-              {drinkSection}
-              {nigiriSection}
-              {sideSection}
-            </>
-          ) : (
-            <>
-              {eatinSetSection}
-              {recommendedSection}
-              {limitedSection}
-              {setDealSection}
-              {featuredDrinkSection}
+              {recommendGroup}
               {lunchPlateSection}
               {nigiriSection}
               {sideSection}

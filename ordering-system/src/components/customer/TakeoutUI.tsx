@@ -10,6 +10,7 @@ import RecommendedSet from '@/components/customer/RecommendedSet'
 import LunchPlateSheet from '@/components/customer/LunchPlateSheet'
 import DrinkCard from '@/components/customer/DrinkCard'
 import SetDealCards from '@/components/customer/SetDealCards'
+import CategoryTabs from '@/components/customer/CategoryTabs'
 import type { Product, CartItem, CartPlate, LunchNigiriUnit, NigiriOptions, OptionSoldOut } from '@/lib/types'
 import { addDays, todayJST, weekdayOf } from '@/lib/business-hours'
 import {
@@ -353,6 +354,17 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
             {isSeatOrder ? 'お持ち帰り' : 'テイクアウト'}
           </span>
         </div>
+        {/* カテゴリのタブ（押すとそこへ移動。スクロールに合わせて切りかわる） */}
+        {!loading && (
+          <CategoryTabs
+            tabs={[
+              { id: 'sec-recommend', label: 'おすすめ' },
+              { id: 'sec-nigiri', label: 'おにぎり' },
+              ...(sideProducts.length > 0 ? [{ id: 'sec-side', label: 'サイド' }] : []),
+              ...(bentoProducts.length > 0 ? [{ id: 'sec-bento', label: 'お弁当' }] : []),
+            ]}
+          />
+        )}
       </header>
 
       {/* ヒーロー */}
@@ -380,6 +392,8 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
           </div>
         ) : (
           <>
+            {/* おすすめ（タブ「おすすめ」の移動先）：定番セット・単品おすすめ・期間限定・セット割・甘酒 */}
+            <div id="sec-recommend" className="space-y-6">
             {/* 定番セット（押すと中身をまとめてカートに入れる） */}
             {takeoutSet && (
               <RecommendedSet
@@ -464,9 +478,10 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
                   />
                 )
               })}
+            </div>
 
             {/* おにぎり */}
-            <section>
+            <section id="sec-nigiri">
               <h1 className="section-title mb-4 px-1">おにぎり</h1>
               <div className="grid grid-cols-2 gap-3">
                 {nigiriProducts.map((product) => (
@@ -483,9 +498,28 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
               </div>
             </section>
 
+            {/* サイド（豚汁など） */}
+            {sideProducts.length > 0 && (
+              <section id="sec-side">
+                <h2 className="section-title mb-3 px-1">サイド</h2>
+                <div className="grid grid-cols-2 gap-3">
+                  {sideProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      getQuantity={quantityOf(product)}
+                      onAdd={handleAdd}
+                      onRemove={handleRemove}
+                      note={noteOf(product)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* お弁当（2日前までの予約。押すと中のおにぎりを選ぶ） */}
             {bentoProducts.length > 0 && (
-              <section>
+              <section id="sec-bento">
                 <h2 className="section-title mb-1 px-1">お弁当</h2>
                 <p className="text-sm text-amber-700 font-bold mb-3 px-1">
                   ※ {BENTO_LEAD_DAYS}日前までのご予約が必要です（{BENTO_LEAD_DAYS}日後以降のお受け取り）
@@ -498,25 +532,6 @@ export default function TakeoutUI({ lineUserId, lineDisplayName, seat, seatTable
                       getQuantity={() => bentos.filter((b) => b.product.id === product.id).length}
                       onAdd={() => setBentoSheet(product)}
                       onRemove={() => handleBentoRemove(product)}
-                      note={noteOf(product)}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* サイド（豚汁など） */}
-            {sideProducts.length > 0 && (
-              <section>
-                <h2 className="section-title mb-3 px-1">サイド</h2>
-                <div className="grid grid-cols-2 gap-3">
-                  {sideProducts.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      getQuantity={quantityOf(product)}
-                      onAdd={handleAdd}
-                      onRemove={handleRemove}
                       note={noteOf(product)}
                     />
                   ))}
