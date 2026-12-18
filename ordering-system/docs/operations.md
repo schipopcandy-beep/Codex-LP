@@ -48,6 +48,26 @@ AI（Codex など）に頼むときの決まりは、リポジトリ直下の `A
   - 直したら、`deploy-main` を `main` で手動実行します。
 - **エラーの内容を見たい**：Google Cloud → Cloud Run → `orihaya` →「ログ」を開きます。
 
+## 管理画面や注文画面が「読み込み中」のまま進まないとき
+
+データベース（Supabase）が応答していないことがほとんどです。ロゴや商品の写真も出なくなります（写真も Supabase に置いているため）。
+
+1. **Supabase 全体の障害か確かめる**：スマホで `https://status.supabase.com` を開く。黄色や赤の表示（「We're currently experiencing issues」など）が出ていれば、Supabase 全体の障害。
+2. **お店のプロジェクトの状態を見る**：Supabase にログイン → プロジェクト `onigiri-ordering` を開く → いちばん上の **STATUS**。
+   - 「**Unhealthy**」なら、押すと中身が出る。**Database・PostgREST・Storage** が Unhealthy なら、注文システムは動かない（Realtime は使っていないので、そこだけ Unhealthy でも影響なし）。
+3. **再起動する**：右上の「≡」→ **Project Settings** → **General** → 「**Restart project**」。
+   - 再起動中の数分は、もともと止まっているので失うものはない。
+   - **5〜10分待つ**。Database・PostgREST・Storage が「Healthy」になったら、iPad の管理画面を再読み込みする。
+   - 再起動の直後は「Recently restored projects can take up to 5 minutes…」と出る。もう一度押さずに待つ。
+4. **15分たっても直らないとき**：Supabase の画面の「?」→ **Support** から問い合わせる（プロジェクト：`onigiri-ordering`、`wgjfwjourukgtxpkuaup`）。Supabase 全体の障害なら、復旧を待つしかない。
+5. **止まっている間**：口頭や紙で注文を受ける。テイクアウトは、直ったあと管理画面の「**店頭テイクアウト**」から入力すると、記録と集計に残る。
+6. **直ったら**：注文一覧に、止まっていた間の注文が入っているか、売り切れの表示がおかしくないかを確かめる。
+
+**原因がお店の使いすぎか確かめるとき**：Supabase → **Reports**（スマホではメニューの下のほう。「Observability」という名前のこともある）→ **Database** → **Disk IO**（IOPS）のグラフ。上限の点線に張りついていれば読み書きのしすぎ（AI に相談して減らす）。底に張りついていれば Supabase 側の障害。
+直接開くアドレス：`https://supabase.com/dashboard/project/wgjfwjourukgtxpkuaup/reports/database`
+
+> 2026年12月18日：Supabase 全体の障害（「Intermittent 526 errors」）のあと、プロジェクトが Unhealthy のまま戻らず、管理画面・注文画面が止まった。Restart project で直った。Disk IO はほぼ0で、お店の使いすぎではなかった。
+
 ## 秘密の値（パスワード・トークン）
 
 - 秘密の値は Cloud Run → `orihaya` →「新しいリビジョンの編集とデプロイ」→ コンテナ →「変数とシークレット」にだけ入っています。
